@@ -2,16 +2,16 @@
 /**
  * ------------------------------------------------------------------------------
  * Plugin Name:		RSS Suffix
- * Description:		Provides opposite rss feed to that configured in ClassicPress
- * Version:			1.2.6
+ * Description:		Appends a suffix (such as a copyright notice or link back) to the RSS feed.
+ * Version:			2.0.0
  * Requires CP:		1.0
- * Requires PHP:	7.4
+ * Requires PHP:	8.2
  * Author:			azurecurve
  * Author URI:		https://development.azurecurve.co.uk/classicpress-plugins/
  * Plugin URI:		https://development.azurecurve.co.uk/classicpress-plugins/rss-suffix/
  * Donate link:		https://development.azurecurve.co.uk/support-development/
- * Text Domain:		rss-suffix
- * Domain Path:		/languages
+ * Text Domain:		azrcrv-rsss
+ * Domain Path:		/assets/languages
  * License:			GPLv2 or later
  * License URI:		http://www.gnu.org/licenses/gpl-2.0.html
  * ------------------------------------------------------------------------------
@@ -22,345 +22,105 @@
  * ------------------------------------------------------------------------------
  */
 
-// Prevent direct access.
-if (!defined('ABSPATH')){
+/**
+ * Declare the Namespace.
+ */
+namespace azurecurve\RSSSuffix;
+
+/**
+ * Prevent direct access.
+ */
+if ( ! defined( 'ABSPATH' ) ) {
 	die();
 }
 
-// include plugin menu
-require_once(dirname( __FILE__).'/pluginmenu/menu.php');
-add_action('admin_init', 'azrcrv_create_plugin_menu_rsss');
+/**
+ * Define constants.
+ */
+const DEVELOPER_SHORTNAME = 'azurecurve';
+const DEVELOPER_NAME      = DEVELOPER_SHORTNAME . ' | Development';
+const DEVELOPER_RAW_LINK  = 'https://development.azurecurve.co.uk/classicpress-plugins/';
+const DEVELOPER_LINK      = '<a href="' . DEVELOPER_RAW_LINK . '">' . DEVELOPER_NAME . '</a>';
 
-// include update client
-require_once(dirname(__FILE__).'/libraries/updateclient/UpdateClient.class.php');
+const PLUGIN_NAME       = 'RSS Suffix';
+const PLUGIN_SHORT_SLUG = 'rss-suffix';
+const PLUGIN_SLUG       = 'azrcrv-' . PLUGIN_SHORT_SLUG;
+const PLUGIN_HYPHEN     = 'azrcrv-rsss';
+const PLUGIN_UNDERSCORE = 'azrcrv_rsss';
+const PLUGIN_FILE       = __FILE__;
+
+// Option name under which the RSS suffix setting is stored (see
+// includes/functions-settings.php). Deliberately left as the literal value
+// ('azrcrv-rss') used by the pre-2.0.0 plugin - note this is NOT the same
+// string as PLUGIN_HYPHEN ('azrcrv-rsss', used for the admin page slug and
+// text domain) - so that upgrading from 1.2.6 keeps an existing saved
+// suffix with no migration step. (The pre-2.0.0 plugin's own uninstall.php
+// mistakenly tried to delete 'azrcrv-rsss' instead of 'azrcrv-rss', which
+// meant uninstalling never actually removed a site's saved suffix - see
+// uninstall.php, which now deletes the correct key.)
+const SETTINGS_OPTION_NAME = 'azrcrv-rss';
 
 /**
- * Setup actions and filters.
+ * Load the remote update client, which integrates with azurecurve's own
+ * Update Manager server so this plugin updates the same way as the rest of
+ * the azurecurve plugin family.
  *
- * @since 1.0.0
- *
+ * NOTE: per the upgrade PRD, this file is left completely untouched - it
+ * already self-registers via UpdateClient::get_instance() under this same
+ * namespace at the bottom of the file, exactly as it did before this
+ * upgrade.
  */
-// add actions
-add_action('admin_post_save_options', 'azrcrv_rsss_process_options');
-add_action('network_admin_edit_save_network_options', 'azrcrv_rsss_process_network_options');
-add_action('admin_menu', 'azrcrv_rsss_create_admin_menu');
-add_action('network_admin_menu', 'azrcrv_rsss_create_network_admin_menu');
-add_action('plugins_loaded', 'azrcrv_rsss_load_languages');
-
-// add filters
-add_filter('the_excerpt_rss', 'azrcrv_rsss_append_rss_suffix');
-add_filter('the_content', 'azrcrv_rsss_append_rss_suffix');
-add_filter('plugin_action_links', 'azrcrv_rsss_add_plugin_action_link', 10, 2);
-add_filter('codepotent_update_manager_image_path', 'azrcrv_rsss_custom_image_path');
-add_filter('codepotent_update_manager_image_url', 'azrcrv_rsss_custom_image_url');
+require_once dirname( PLUGIN_FILE ) . '/libraries/updateclient/UpdateClient.class.php';
 
 /**
- * Load language files.
- *
- * @since 1.0.0
- *
+ * Load activation/deactivation functions.
  */
-function azrcrv_rsss_load_languages() {
-    $plugin_rel_path = basename(dirname(__FILE__)).'/languages';
-    load_plugin_textdomain('rss-suffix', false, $plugin_rel_path);
-}
+require_once dirname( PLUGIN_FILE ) . '/includes/functions-activation.php';
 
 /**
- * initialise rss feed
- *
- * @since 1.0.0
- *
+ * Load settings (per-site RSS suffix) functions.
  */
-function azrcrv_rsss_append_rss_suffix($content){
-	global $post;
-	
-	if(is_feed()){
-		$options = azrcrv_rsss_get_option('azrcrv-rss');
-		
-		$rss_suffix = '';
-		if (strlen($options['rss_suffix']) > 0){
-			$rss_suffix = stripslashes($options['rss_suffix']);
-		}else{
-			$network_options = get_site_option('azrcrv-rss');
-			if (strlen($network_options['rss_suffix']) > 0){
-				$rss_suffix = stripslashes($network_options['rss_suffix']);
-			}
-		}
-		
-		if (strlen($rss_suffix) > 0){
-			$rss_suffix = str_replace('$site_url', get_site_url(), $rss_suffix);
-			$rss_suffix = str_replace('$site_title', get_bloginfo('name'), $rss_suffix);
-			$rss_suffix = str_replace('$site_tagline', get_bloginfo('description'), $rss_suffix);
-			$rss_suffix = str_replace('$post_url', get_permalink($post->ID), $rss_suffix);
-			$rss_suffix = str_replace('$post_title', $post->post_title, $rss_suffix);
-			$content = $content.'<p>'.$rss_suffix.'</p>';
-		}
-	}
-	return $content;
-	
-}
+require_once dirname( PLUGIN_FILE ) . '/includes/functions-settings.php';
 
 /**
- * Custom plugin image path.
- *
- * @since 1.2.0
- *
+ * Load the filter that actually appends the suffix to feed content, based
+ * on the saved settings.
  */
-function azrcrv_rsss_custom_image_path($path){
-    if (strpos($path, 'azrcrv-rss-suffix') !== false){
-        $path = plugin_dir_path(__FILE__).'assets/pluginimages';
-    }
-    return $path;
-}
+require_once dirname( PLUGIN_FILE ) . '/includes/functions-rss-suffix.php';
 
 /**
- * Custom plugin image url.
- *
- * @since 1.2.0
- *
+ * Load admin menu functions.
  */
-function azrcrv_rsss_custom_image_url($url){
-    if (strpos($url, 'azrcrv-rss-suffix') !== false){
-        $url = plugin_dir_url(__FILE__).'assets/pluginimages';
-    }
-    return $url;
-}
+require_once dirname( PLUGIN_FILE ) . '/includes/functions-menu.php';
 
 /**
- * Get options including defaults.
- *
- * @since 1.2.0
- *
+ * Load custom plugin icon/banner path functions, used by Update Manager.
  */
-function azrcrv_rsss_get_option($option_name){
- 
-	$defaults = array(
-						'rss_suffix' => '<p>Read original post <a href=\'$post_url\'>$post_title</a> at <a href=\'$site_url\'>$site_title|$site_tagline</a></p>',
-					);
-
-	$options = get_option($option_name, $defaults);
-
-	$options = wp_parse_args($options, $defaults);
-
-	return $options;
-
-}
+require_once dirname( PLUGIN_FILE ) . '/includes/functions-plugin-images.php';
 
 /**
- * Add RSS Suffix action link on plugins page.
- *
- * @since 1.0.0
- *
+ * Load the shared azurecurve cross-plugin menu: populates this plugin's
+ * entry into the shared directory of azurecurve plugins, and (if not
+ * already added by another azurecurve plugin on this site) registers the
+ * shared top-level "azurecurve" admin menu page that lists them all. This
+ * plugin is reachable only via that shared menu, not its own top-level
+ * ClassicPress admin menu page.
  */
-function azrcrv_rsss_add_plugin_action_link($links, $file){
-	static $this_plugin;
-
-	if (!$this_plugin){
-		$this_plugin = plugin_basename(__FILE__);
-	}
-
-	if ($file == $this_plugin){
-		$settings_link = '<a href="'.admin_url('admin.php?page=azrcrv-rsss').'"><img src="'.plugins_url('/pluginmenu/images/logo.svg', __FILE__).'" style="padding-top: 2px; margin-right: -5px; height: 16px; width: 16px;" alt="azurecurve" />'.esc_html__('Settings' ,'rss-suffix').'</a>';
-		array_unshift($links, $settings_link);
-	}
-
-	return $links;
-}
+require_once dirname( PLUGIN_FILE ) . '/includes/azurecurve-menu-populate.php';
+require_once dirname( PLUGIN_FILE ) . '/includes/azurecurve-menu-display.php';
 
 /**
- * Add RSS Suffix menu to plugin menu.
- *
- * @since 1.0.0
- *
+ * Load admin script/style enqueue functions.
  */
-function azrcrv_rsss_create_admin_menu(){
-	//global $admin_page_hooks;
-	
-	add_submenu_page("azrcrv-plugin-menu"
-						,esc_html__("RSS Suffix Settings", "rss-suffix")
-						,esc_html__("RSS Suffix", "rss-suffix")
-						,'manage_options'
-						,'azrcrv-rsss'
-						,'azrcrv_rsss_settings');
-}
+require_once dirname( PLUGIN_FILE ) . '/includes/functions-scripts.php';
 
 /**
- * Display Settings page.
- *
- * @since 1.0.0
- *
+ * Load language functions.
  */
-function azrcrv_rsss_settings(){
-	if (!current_user_can('manage_options')){
-		wp_die(esc_html__('You do not have sufficient permissions to access this page.', 'azrcrv-rsss'));
-	}
-	
-	// Retrieve plugin configuration options from database
-	$options = azrcrv_rsss_get_option('azrcrv-rss');
-	?>
-	<div id="azrcrv-rss-general" class="wrap">
-		<fieldset>
-			<h1>
-				<?php
-					echo '<a href="https://development.azurecurve.co.uk/classicpress-plugins/"><img src="'.plugins_url('/pluginmenu/images/logo.svg', __FILE__).'" style="padding-right: 6px; height: 20px; width: 20px;" alt="azurecurve" /></a>';
-					esc_html_e(get_admin_page_title());
-				?>
-			</h1>
-			<?php if(isset($_GET['settings-updated'])){ ?>
-				<div class="notice notice-success is-dismissible">
-					<p><strong><?php esc_html_e('Settings have been saved.', 'azrcrv-rsss'); ?></strong></p>
-				</div>
-			<?php } ?>
-			<form method="post" action="admin-post.php">
-				<input type="hidden" name="action" value="save_options" />
-				<input name="page_options" type="hidden" value="rss_suffix" />
-				
-				<!-- Adding security through hidden referrer field -->
-				<?php wp_nonce_field('azrcrv-rsss'); ?>
-				<table class="form-table">
-				<tr><td colspan=2>
-					<p><?php esc_html_e('Set the suffix to be added to all items in the RSS feed. If multisite being used leave this suffix blank to get multisite default.', 'rss-suffix'); ?></p>
-				</td></tr>
-				<tr><th scope="row"><label for="width"><?php esc_html_e('RSS Suffix', 'rss-suffix'); ?></label></th><td>
-					<textarea name="rss_suffix" rows="4" cols="50" id="rss_suffix" class="regular-text code"><?php echo esc_html(stripslashes($options['rss_suffix'])) ?></textarea>
-					<p class="description"><?php esc_html_e('Set the default suffix for RSS. The following variables can be used;', 'rss-suffix'); ?>
-					<ol><li>$site_title</li>
-					<li>$site_tagline</li>
-					<li>$site_url</li>
-					<li>$post_url</li>
-					<li>$post_title</li></ol>
-					<?php printf(esc_html('For example: %sRead original post %s at %s%s'), '<em>', '&lt;a href="$post_url"&gt;$post_title&lt;/a&gt;', '&lt;a href="$site_url"&gt;$site_title|$site_tagline&lt;/a&gt;', '</em>', 'rss-suffix'); ?></em>
-					</p>
-				</td></tr>
-				</table>
-				<input type="submit" value="Save Changes" class="button-primary"/>
-			</form>
-		</fieldset>
-	</div>
-<?php }
+require_once dirname( PLUGIN_FILE ) . '/includes/functions-language.php';
 
 /**
- * Save Settings.
- *
- * @since 1.0.0
- *
+ * Load setup of activation/deactivation hooks, actions and filters. This is
+ * required last, since it references functions declared in the files above.
  */
-function azrcrv_rsss_process_options(){
-	// Check that user has proper security level
-	if (!current_user_can('manage_options')){
-		wp_die(esc_html__('You do not have permissions for this action', 'rss-suffix'));
-	}
-	
-	// Check that nonce field created in configuration form is present
-	check_admin_referer('azrcrv-rsss');
-	settings_fields('azrcrv_rss');
-	
-	// Retrieve original plugin options array
-	$options = get_option('azr_rss_options');
-	
-	$option_name = 'rss_suffix';
-	if (isset($_POST[$option_name])){
-		$options[$option_name] = implode("\n", array_map('sanitize_text_field', explode("\n", $_POST[$option_name])));
-	}
-	
-	// Store updated options array to database
-	update_option('azrcrv-rss', $options);
-	
-	// Redirect the page to the configuration form that was processed
-	wp_redirect(add_query_arg('page', 'azrcrv-rsss&settings-updated', admin_url('admin.php')));
-	exit;
-}
-
-/**
- * Add RSS Suffix menu to network plugin menu.
- *
- * @since 1.0.0
- *
- */
-function azrcrv_rsss_add_azc_rss_network_settings_page(){
-	if (function_exists('is_multisite') && is_multisite()){
-		add_submenu_page(
-						'settings.php'
-						,esc_html__("RSS Suffix Settings", "rss-suffix")
-						,esc_html__("RSS Suffix", "rss-suffix")
-						,'manage_network_options'
-						,'azrcrv-rsss'
-						,'azrcrv_rsss_network_settings'
-						);
-	}
-}
-
-/**
- * Display Network Settings page.
- *
- * @since 1.0.0
- *
- */
-function azrcrv_rsss_network_settings(){
-	$options = get_site_option('azrcrv-rss');
-
-	?>
-	<div id="azrcrv-rss-general" class="wrap">
-		
-		<fieldset>
-			<h1>
-				<?php
-					echo '<a href="https://development.azurecurve.co.uk/classicpress-plugins/"><img src="'.plugins_url('/pluginmenu/images/logo.svg', __FILE__).'" style="padding-right: 6px; height: 20px; width: 20px;" alt="azurecurve" /></a>';
-					esc_html_e(get_admin_page_title());
-				?>
-			</h1>
-			
-			<form method="post" action="admin-post.php">
-				<input type="hidden" name="action" value="save_network_options" />
-				<input name="page_options" type="hidden" value="suffix" />
-				
-				<!-- Adding security through hidden referrer field -->
-				<?php wp_nonce_field('azrcrv-rsss'); ?>
-				<table class="form-table">
-				<tr><td colspan=2>
-					<p><?php esc_html_e('Set the suffix to be added to all items in the RSS feed. If multisite being used leave this suffix blank to get multisite default.', 'rss-suffix'); ?></p>
-				</td></tr>
-				<tr><th scope="row"><label for="width"><?php esc_html_e('Default RSS Suffix', 'rss-suffix'); ?></label></th><td>
-					<textarea name="rss_suffix" rows="4" cols="50" id="rss_suffix" class="regular-text code"><?php echo esc_html(stripslashes($options['rss_suffix'])) ?></textarea>
-					<p class="description"><?php esc_html_e('Set the default suffix for RSS. The following variables can be used;', 'rss-suffix'); ?>
-					<ol><li>$site_title</li>
-					<li>$site_tagline</li>
-					<li>$site_url</li></ol>
-					</p>
-				</td></tr>
-				</table>
-				<input type="submit" value="<?php esc_html_e('Submit', 'rss-suffix'); ?>" class="button-primary"/>
-			</form>
-		</fieldset>
-		
-	</div>
-	<?php
-}
-
-/**
- * Save Network Settings.
- *
- * @since 1.0.0
- *
- */
-function azrcrv_rsss_process_network_options(){     
-	if(!current_user_can('manage_network_options')){
-		wp_die('');
-	}		check_admin_referer('azrcrv-rsss');
-	
-	// Retrieve original plugin options array
-	$options = get_site_option('azrcrv-rss');
-
-	$option_name = 'rss_suffix';
-	if (isset($_POST[$option_name])){
-		$options[$option_name] = implode("\n", array_map('sanitize_text_field', explode("\n", $_POST[$option_name])));
-	}
-	
-	update_site_option('azrcrv-rss', $options);
-
-	wp_redirect(network_admin_url('settings.php?page=azrcrv-rsss'));
-	exit;  
-}
-
-
-?>
+require_once dirname( PLUGIN_FILE ) . '/includes/setup.php';

@@ -1,0 +1,121 @@
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: RSS Suffix 2.0.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-08-11 00:00+0000\n"
+"PO-Revision-Date: 2026-08-11 00:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: translate@azurecurve.co.uk\n"
+"Language: en_US\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: azurecurve PRD-driven rewrite\n"
+"X-Poedit-Basepath: ..\n"
+"X-Poedit-KeywordsList: __;_e;esc_html__;esc_html_e;esc_attr__;esc_attr_e\n"
+"X-Poedit-SearchPath-0: .\n"
+
+#: includes/functions-menu.php:35 includes/tabs-output.php:19
+msgid "Settings"
+msgstr ""
+
+#: includes/functions-menu.php:47
+msgid "RSS Suffix Settings"
+msgstr ""
+
+#: includes/functions-menu.php:48
+msgid "RSS Suffix"
+msgstr ""
+
+#: includes/functions-settings.php:20
+msgid "You do not have sufficient permissions to access this page."
+msgstr ""
+
+#: includes/functions-settings.php:52
+msgid "Settings saved."
+msgstr ""
+
+#: includes/functions-settings.php:53
+msgid "Security check failed - please try again."
+msgstr ""
+
+#: includes/functions-settings.php:152
+msgid "You do not have permissions to perform this action."
+msgstr ""
+
+#: includes/tab-settings.php:20
+msgid "Set the suffix to be added to all items in the RSS feed. Changes apply immediately after saving."
+msgstr ""
+
+#: includes/tab-settings.php:30
+msgid "RSS Suffix"
+msgstr ""
+
+#: includes/tab-settings.php:45
+msgid "Set the default suffix for RSS. The following variables can be used;"
+msgstr ""
+
+#: includes/tab-settings.php:65
+#, php-format
+msgid "For example: %1$sRead original post %2$s at %3$s%4$s"
+msgstr ""
+
+#: includes/tab-settings.php:81
+msgid "Save Settings"
+msgstr ""
+
+#: includes/tab-instructions.php:19
+msgid "Instructions"
+msgstr ""
+
+#: includes/tab-instructions.php:21
+msgid "This plugin appends an admin-defined suffix - such as a copyright notice or a link back to the original post - to every item in the RSS feed."
+msgstr ""
+
+#: includes/tab-instructions.php:24
+msgid "Open the Settings tab and enter the suffix you want appended to each feed item."
+msgstr ""
+
+#: includes/tab-instructions.php:25
+msgid "You can use the following placeholders anywhere in the suffix text: $site_title, $site_tagline, $site_url, $post_url, $post_title."
+msgstr ""
+
+#: includes/tab-instructions.php:26
+msgid "Leave the RSS Suffix field blank to append nothing to feed items."
+msgstr ""
+
+#: includes/tab-instructions.php:27
+msgid "Save the settings and view your RSS feed to confirm the suffix appears as expected."
+msgstr ""
+
+#: includes/tab-instructions.php:30
+msgid "Where the suffix appears"
+msgstr ""
+
+#: includes/tab-instructions.php:32
+msgid "The suffix is appended, wrapped in a paragraph tag, to the content and excerpt of every post as it appears in the RSS feed - it does not appear on the site itself, only in feed readers."
+msgstr ""
+
+#: includes/tab-other-plugins.php:35
+msgid "Other Plugins"
+msgstr ""
+
+#: includes/tab-other-plugins.php:41
+#, php-format
+msgid "%1$s was one of the first plugin developers to start developing for ClassicPress; all plugins are available from %2$s and are integrated with the %3$s plugin for fully integrated, no hassle, updates."
+msgstr ""
+
+#: includes/tab-other-plugins.php:43
+#, php-format
+msgid "Other plugins available from %s, which you are not using, are:"
+msgstr ""
+
+#: includes/tabs-output.php:65
+msgid "Support"
+msgstr ""
+
+#: includes/tabs-output.php:69
+msgid "You can help support the development of our free plugins by donating a small amount of money."
+msgstr ""
