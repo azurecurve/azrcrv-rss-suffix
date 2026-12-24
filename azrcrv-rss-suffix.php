@@ -3,7 +3,7 @@
  * ------------------------------------------------------------------------------
  * Plugin Name:		RSS Suffix
  * Description:		Appends a suffix (such as a copyright notice or link back) to the RSS feed.
- * Version:			2.0.0
+ * Version:			2.0.1
  * Requires CP:		1.0
  * Requires PHP:	8.2
  * Author:			azurecurve
